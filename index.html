@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>სასკოლო მართვის სისტემა</title>
+    <style>
+        :root { --main: #2563eb; --green: #10b981; --bg: #f1f5f9; --white: #ffffff; --text: #0f172a; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 10px; display: flex; flex-direction: column; align-items: center; }
+        
+        .card { width: 100%; max-width: 450px; background: var(--white); padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); margin-top: 10px; }
+        h2 { text-align: center; margin-bottom: 20px; color: var(--main); font-size: 22px; }
+        
+        input, select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 16px; outline: none; }
+        button { background: var(--main); color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:active { transform: scale(0.97); }
+        
+        .hidden { display: none; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        
+        .sub-card { border: 2px solid #e2e8f0; padding: 15px; border-radius: 15px; text-align: center; cursor: pointer; background: #fff; }
+        .sub-card:hover { border-color: var(--main); }
+        .sub-card b { display: block; font-size: 15px; }
+        .sub-card span { display: block; font-size: 11px; color: #64748b; margin-top: 5px; }
+
+        .info-box { background: #eff6ff; padding: 15px; border-radius: 12px; margin-top: 15px; border-left: 5px solid var(--main); }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: left; font-size: 14px; }
+        
+        .logout-btn { color: #ef4444; text-align: center; margin-top: 25px; cursor: pointer; font-weight: 600; font-size: 14px; }
+        .clear-storage { font-size: 10px; color: #94a3b8; margin-top: 50px; cursor: pointer; text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="card" id="auth-ui">
+    <h2 id="auth-title">რეგისტრაცია</h2>
+    <div id="reg-form">
+        <input type="number" id="r-id" placeholder="პირადი ნომერი">
+        <input type="text" id="r-name" placeholder="სახელი">
+        <input type="text" id="r-surname" placeholder="გვარი">
+        <input type="tel" id="r-phone" placeholder="მობილურის ნომერი">
+        <input type="password" id="r-pass" placeholder="პაროლი">
+        <button onclick="doRegister()">რეგისტრაცია</button>
+        <p style="text-align:center; font-size:14px; margin-top:10px; cursor:pointer" onclick="toggleView(true)">უკვე გაქვს ანგარიში? შესვლა</p>
+    </div>
+    <div id="log-form" class="hidden">
+        <input type="number" id="l-id" placeholder="პირადი ნომერი">
+        <input type="password" id="l-pass" placeholder="პაროლი">
+        <button onclick="doLogin()">შესვლა</button>
+        <p style="text-align:center; font-size:14px; margin-top:10px; cursor:pointer" onclick="toggleView(false)">არ გაქვს ანგარიში? რეგისტრაცია</p>
+    </div>
+</div>
+
+<div class="card hidden" id="role-ui">
+    <h2>ვინ ხართ?</h2>
+    <button onclick="setRole('student')" style="background:#6366f1">🎓 მოსწავლე</button>
+    <button onclick="setRole('admin')" style="background:#475569">👨‍🏫 ადმინი</button>
+</div>
+
+<div class="card hidden" id="student-ui">
+    <h3>გამარჯობა, <span id="st-hello"></span></h3>
+    <select id="st-class-sel" onchange="loadStudentView()">
+        <option value="">აირჩიე კლასი</option>
+    </select>
+    <div id="st-subs-grid" class="grid"></div>
+    <div id="st-details" class="hidden">
+        <h4 id="st-sub-name" style="margin-top:20px; color:var(--main)"></h4>
+        <input type="date" id="st-date-picker" onchange="showMyMark()">
+        <div id="st-mark-display" class="info-box">აირჩიე თარიღი</div>
+    </div>
+    <div class="logout-btn" onclick="location.reload()">გამოსვლა</div>
+</div>
+
+<div class="card hidden" id="admin-ui">
+    <h3>ადმინი: <span id="adm-hello"></span></h3>
+    <select id="adm-sub-sel"><option value="">აირჩიე საგანი</option></select>
+    <p style="font-size:12px; color:gray; margin-top:10px;">მონიშნე კლასები:</p>
+    <div id="adm-classes-grid" class="grid"></div>
+    <button onclick="openTeacherTable()" style="margin-top:15px;">ცხრილის გახსნა</button>
+    
+    <div id="adm-table-area" class="hidden">
+        <input type="date" id="adm-date-input" style="margin-top:20px">
+        <table>
+            <thead><tr><th>მოსწავლე</th><th>დასწ.</th><th>ნიშანი</th></tr></thead>
+            <tbody id="adm-tbody"></tbody>
+        </table>
+        <button onclick="saveTeacherMarks()" style="background:var(--green); margin-top:15px">შენახვა</button>
+    </div>
+    <div class="logout-btn" onclick="location.reload()">გამოსვლა</div>
+</div>
+
+<div class="clear-storage" onclick="fullReset()">მონაცემების სრული გასუფთავება (UNDEFINED-ის მოსაშორებლად)</div>
+
+<script>
+    const subjectsList = ["რუსული", "ინგლისური", "ქართული", "მათემატიკა", "ბუნება", "ფიზიკა", "ქიმია", "კომპიუტერი", "ხელოვნება"];
+    let me = null;
+    let curSub = "";
+
+    // 1. Initial Setup
+    const clsGrid = document.getElementById('adm-classes-grid');
+    const clsSel = document.getElementById('st-class-sel');
+    const subSel = document.getElementById('adm-sub-sel');
+    
+    for(let i=1; i<=12; i++) {
+        clsSel.innerHTML += `<option value="${i}">${i} კლასი</option>`;
+        clsGrid.innerHTML += `<label style="font-size:12px; background:#f8fafc; padding:5px; border-radius:5px;"><input type="checkbox" class="c-check" value="${i}"> ${i} კლ.</label>`;
+    }
+    subjectsList.forEach(s => subSel.innerHTML += `<option value="${s}">${s}</option>`);
+
+    // 2. Data Functions
+    const fetchUsers = () => JSON.parse(localStorage.getItem('sys_users')) || [];
+    const fetchMarks = () => JSON.parse(localStorage.getItem('sys_marks')) || {};
+    const commitUsers = (data) => localStorage.setItem('sys_users', JSON.stringify(data));
+    const commitMarks = (data) => localStorage.setItem('sys_marks', JSON.stringify(data));
+
+    function toggleView(isLog) {
+        document.getElementById('reg-form').classList.toggle('hidden', isLog);
+        document.getElementById('log-form').classList.toggle('hidden', !isLog);
+        document.getElementById('auth-title').innerText = isLog ? "შესვლა" : "რეგისტრაცია";
+    }
+
+    function doRegister() {
+        const u = {
+            id: document.getElementById('r-id').value.trim(),
+            n: document.getElementById('r-name').value.trim(),
+            s: document.getElementById('r-surname').value.trim(),
+            p: document.getElementById('r-phone').value.trim(),
+            pass: document.getElementById('r-pass').value.trim(),
+            role: null, sub: null
+        };
+        if(!u.id || !u.n || !u.s || !u.pass) return alert("შეავსე ყველა ველი!");
+        let users = fetchUsers();
+        if(users.find(x => x.id === u.id)) return alert("ეს ID უკვე არსებობს!");
+        users.push(u);
+        commitUsers(users);
+        me = u;
+        showView('role-ui');
+    }
+
+    function doLogin() {
+        const id = document.getElementById('l-id').value.trim();
+        const ps = document.getElementById('l-pass').value.trim();
+        const user = fetchUsers().find(x => x.id === id && x.pass === ps);
+        if(!user) return alert("არასწორი მონაცემები!");
+        me = user;
+        if(!me.role) return showView('role-ui');
+        loadDashboard();
+    }
+
+    function setRole(r) {
+        let users = fetchUsers();
+        let i = users.findIndex(x => x.id === me.id);
+        users[i].role = r;
+        me.role = r;
+        commitUsers(users);
+        loadDashboard();
+    }
+
+    function loadDashboard() {
+        showView(me.role + '-ui');
+        document.getElementById(me.role + '-hello').innerText = me.n || "მომხმარებელი";
+        if(me.role === 'student') loadStudentView();
+    }
+
+    function showView(id) {
+        ['auth-ui','role-ui','student-ui','admin-ui'].forEach(x => document.getElementById(x).classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+    }
+
+    // 3. Student Logic
+    function loadStudentView() {
+        const grid = document.getElementById('st-subs-grid');
+        grid.innerHTML = '';
+        const users = fetchUsers();
+        subjectsList.forEach(s => {
+            const t = users.find(x => x.role === 'admin' && x.sub === s);
+            const tName = (t && t.n) ? `${t.n} ${t.s}` : "მასწავლებელი არ არის";
+            const d = document.createElement('div');
+            d.className = 'sub-card';
+            d.innerHTML = `<b>${s}</b><span>${tName}</span>`;
+            d.onclick = () => {
+                curSub = s;
+                document.getElementById('st-details').classList.remove('hidden');
+                document.getElementById('st-sub-name').innerText = s;
+                showMyMark();
+            };
+            grid.appendChild(d);
+        });
+    }
+
+    function showMyMark() {
+        const dt = document.getElementById('st-date-picker').value;
+        if(!dt) return;
+        const mark = fetchMarks()[`${dt}_${curSub}_${me.id}`];
+        const out = document.getElementById('st-mark-display');
+        out.innerHTML = mark ? `სტატუსი: ${mark.at ? '✅ ესწრებოდა' : '❌ არა'}<br>შეფასება: <b>${mark.gr || '---'}</b>` : "მონაცემი არ მოიძებნა";
+    }
+
+    // 4. Admin Logic
+    function openTeacherTable() {
+        const s = document.getElementById('adm-sub-sel').value;
+        if(!s) return alert("აირჩიე საგანი!");
+        let users = fetchUsers();
+        let i = users.findIndex(x => x.id === me.id);
+        users[i].sub = s;
+        me.sub = s;
+        commitUsers(users);
+
+        document.getElementById('adm-table-area').classList.remove('hidden');
+        const body = document.getElementById('adm-tbody');
+        body.innerHTML = '';
+        users.filter(x => x.role === 'student').forEach(st => {
+            const name = (st.n && st.s) ? `${st.n} ${st.s}` : `მოსწავლე ${st.id}`;
+            body.innerHTML += `<tr><td>${name}</td><td><input type="checkbox" id="at-${st.id}" style="width:20px"></td><td><input type="text" id="gr-${st.id}" placeholder="ნიშანი" style="width:60px; padding:5px; margin:0"></td></tr>`;
+        });
+    }
+
+    function saveTeacherMarks() {
+        const dt = document.getElementById('adm-date-input').value;
+        const sub = document.getElementById('adm-sub-sel').value;
+        if(!dt) return alert("აირჩიე თარიღი!");
+        let marks = fetchMarks();
+        fetchUsers().filter(x => x.role === 'student').forEach(st => {
+            marks[`${dt}_${sub}_${st.id}`] = {
+                at: document.getElementById(`at-${st.id}`).checked,
+                gr: document.getElementById(`gr-${st.id}`).value
+            };
+        });
+        commitMarks(marks);
+        alert("შენახულია!");
+    }
+
+    function fullReset() {
+        if(confirm("დარწმუნებული ხართ? ყველა მონაცემი წაიშლება!")) {
+            localStorage.clear();
+            location.reload();
+        }
+    }
+</script>
+
+</body>
+</html>
